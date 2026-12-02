@@ -1007,6 +1007,7 @@ class WPEM_Event_Manager_Form_Submit_Event extends WP_Event_Manager_Form
 	 */
 	protected function create_attachment($attachment_url)
 	{
+		
 		include_once(ABSPATH . 'wp-admin/includes/image.php');
 		include_once(ABSPATH . 'wp-admin/includes/media.php');
 
@@ -1020,11 +1021,34 @@ class WPEM_Event_Manager_Form_Submit_Event extends WP_Event_Manager_Form
 		if (false !== strpos($attachment_url_parts['path'], '../')) {
 			return 0;
 		}
-		$attachment_url = sprintf('%s://%s%s', $attachment_url_parts['scheme'], $attachment_url_parts['host'], $attachment_url_parts['path']);
-		$attachment_url = str_replace(array($upload_dir['baseurl'], WP_CONTENT_URL, site_url('/')), array($upload_dir['basedir'], WP_CONTENT_DIR, ABSPATH), $attachment_url);
-		if (empty($attachment_url) || !is_string($attachment_url)) {
-			return 0;
-		}
+		// $attachment_url = sprintf('%s://%s%s', $attachment_url_parts['scheme'], $attachment_url_parts['host'], $attachment_url_parts['path']);
+		// $attachment_url = str_replace(array($upload_dir['baseurl'], WP_CONTENT_URL, site_url('/')), array($upload_dir['basedir'], WP_CONTENT_DIR, ABSPATH), $attachment_url);
+		// if (empty($attachment_url) || !is_string($attachment_url)) {
+		// 	return 0;
+		// }
+
+		// FIX 1: allow only same site url
+    $allowed_hosts = array_filter(array(
+        wp_parse_url(home_url(), PHP_URL_HOST),
+        wp_parse_url(site_url(), PHP_URL_HOST),
+        wp_parse_url($upload_dir['baseurl'], PHP_URL_HOST),
+        wp_parse_url(WP_CONTENT_URL, PHP_URL_HOST),
+    ));
+    $allowed_hosts = apply_filters('wpem_allowed_attachment_hosts', $allowed_hosts);
+    if (empty($attachment_url_parts['host']) || !in_array(strtolower($attachment_url_parts['host']), array_map('strtolower', $allowed_hosts), true)) {
+        return 0;
+    }
+
+    $attachment_url = sprintf('%s://%s%s', $attachment_url_parts['scheme'], $attachment_url_parts['host'], $attachment_url_parts['path']);
+    $attachment_url = str_replace(array($upload_dir['baseurl'], WP_CONTENT_URL, site_url('/')), array($upload_dir['basedir'], WP_CONTENT_DIR, ABSPATH), $attachment_url);
+    if (empty($attachment_url) || !is_string($attachment_url)) {
+        return 0;
+    }
+
+    // FIX 2: after str_replace still url and no local path then reject
+    if (preg_match('#^https?://#i', $attachment_url)) {
+        return 0;
+    }
 
 		$attachment = array(
 			'post_title' => sanitize_text_field(get_the_title($this->event_id)),
