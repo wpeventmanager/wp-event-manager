@@ -309,6 +309,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 														if ( $wpem_key === 'event_action' && ! has_action( 'event_manager_event_dashboard_column_event_action' ) ) {
 															continue;
 														}
+														if ( $wpem_key === 'groups' && function_exists( 'wpem_get_event_guests_group' ) && empty( wpem_get_event_guests_group( '', '', $event->ID ) ) ) {
+    continue;
+}
 														?>
 														<div class="wpem-row wpem-event-dashboard-information-table-row">
 															<div class="wpem-col-md-6">
